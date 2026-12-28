@@ -3,7 +3,6 @@ numpy
 pyarrow
 lightgbm
 scikit-learn
-shap
 plotly
 matplotlib
 streamlit
