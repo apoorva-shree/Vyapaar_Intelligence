@@ -1,56 +1,71 @@
-import numpy as np
 import pandas as pd
-from src import config as cfg
 
-KEY = ["item_id", "store_id"]
-CAT_FEATURES = ["item_id", "store_id", "dept_id", "cat_id", "state_id",
-                "event_name_1", "event_type_1"]
-LAG_FEATURES = [f"lag_{k}" for k in cfg.LAGS] + [f"rolling_mean_{w}" for w in cfg.ROLL_WINDOWS]
-KNOWN_FEATURES = ["sell_price", "price_change_1w", "price_vs_max", "snap", "has_event",
-                  "day_of_week", "day_of_month", "week_of_year", "month", "is_weekend"]
-FEATURES = CAT_FEATURES + KNOWN_FEATURES + LAG_FEATURES
+from src import config
+
+SERIES = ["item_id", "store_id"]
+
+CATEGORY_COLS = [
+    "item_id", "store_id", "dept_id", "cat_id", "state_id",
+    "event_name_1", "event_type_1", "event_name_2", "event_type_2",
+]
+
+FEATURES = (
+    CATEGORY_COLS
+    + [f"lag_{n}" for n in config.LAGS]
+    + [f"rolling_mean_{n}" for n in config.ROLL_WINDOWS]
+    + ["wday", "month", "year", "day_of_month", "week_of_year", "is_weekend",
+       "snap", "sell_price", "price_change", "relative_price"]
+)
 
 
-def sort_frame(df):
-    return df.sort_values(KEY + ["day_number"]).reset_index(drop=True)
+def add_sales_history(df):
+    sales = df.groupby(SERIES)["sales"]
 
+    for n in config.LAGS:
+        df[f"lag_{n}"] = sales.shift(n)
 
-def add_known_features(df):
-    """Features known in advance (calendar, events, SNAP, price). No sales used."""
-    df = sort_frame(df)
-    state = df["state_id"].astype(str)
-    df["snap"] = np.select(
-        [state == "CA", state == "TX", state == "WI"],
-        [df["snap_CA"], df["snap_TX"], df["snap_WI"]], default=0).astype("int8")
-
-    df["day_of_week"] = df["date"].dt.dayofweek.astype("int8")
-    df["day_of_month"] = df["date"].dt.day.astype("int8")
-    df["week_of_year"] = df["date"].dt.isocalendar().week.astype("int16")
-    df["month"] = df["date"].dt.month.astype("int8")
-    df["is_weekend"] = (df["day_of_week"] >= 5).astype("int8")
-
-    df["has_event"] = df["event_name_1"].notna().astype("int8")
-    for c in ["event_name_1", "event_type_1"]:
-        df[c] = df[c].astype(object).where(df[c].notna(), "none").astype("category")
-
-    df["price_missing"] = df["sell_price"].isna().astype("int8")  # analysis only
-    g = df.groupby(KEY, observed=True)["sell_price"]
-    df["price_change_1w"] = df["sell_price"] / g.shift(7) - 1      # prices are known ahead
-    df["price_vs_max"] = df["sell_price"] / g.cummax()             # expanding max: no future info
+    for n in config.ROLL_WINDOWS:
+        # shift first, so today's sales never enter today's average
+        df[f"rolling_mean_{n}"] = sales.transform(
+            lambda s: s.shift(1).rolling(n).mean()
+        )
     return df
 
 
-def add_lag_features(df):
-    """Lags and prior-only rolling means (training-time version)."""
-    g = df.groupby(KEY, observed=True)["sales"]
-    for k in cfg.LAGS:
-        df[f"lag_{k}"] = g.shift(k)
-    df["_s1"] = g.shift(1)          # shift first, so today's sales is never included
-    for w in cfg.ROLL_WINDOWS:
-        df[f"rolling_mean_{w}"] = df.groupby(KEY, observed=True)["_s1"].transform(
-            lambda s: s.rolling(w, min_periods=w).mean())
-    return df.drop(columns="_s1")
+def add_calendar_features(df):
+    df["day_of_month"] = df["date"].dt.day
+    df["week_of_year"] = df["date"].dt.isocalendar().week.astype("int16")
+    df["is_weekend"] = (df["date"].dt.dayofweek >= 5).astype("int8")
+
+    # keep only the SNAP flag of the store's own state
+    df["snap"] = 0
+    for state in ["CA", "TX", "WI"]:
+        in_state = df["state_id"] == state
+        df.loc[in_state, "snap"] = df.loc[in_state, f"snap_{state}"]
+
+    event_cols = [c for c in CATEGORY_COLS if c.startswith("event")]
+    df[event_cols] = df[event_cols].fillna("none")
+    return df
 
 
-def build_features(long_df):
-    return add_lag_features(add_known_features(long_df))
+def add_price_features(df):
+    price = df.groupby(SERIES)["sell_price"]
+
+    df["price_change"] = df["sell_price"] / price.shift(7) - 1
+
+    # compared with the average price seen so far, not the future
+    usual_price = price.transform(lambda s: s.expanding().mean())
+    df["relative_price"] = df["sell_price"] / usual_price
+    return df
+
+
+def add_features(df):
+    df = df.sort_values(SERIES + ["date"]).reset_index(drop=True)
+
+    df = add_sales_history(df)
+    df = add_calendar_features(df)
+    df = add_price_features(df)
+
+    for col in CATEGORY_COLS:
+        df[col] = df[col].astype("category")
+    return df

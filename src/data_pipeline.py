@@ -1,71 +1,87 @@
 import pandas as pd
-from src import config as cfg
 
-ID_COLS = ["id", "item_id", "dept_id", "cat_id", "store_id", "state_id"]
-CAL_COLS = ["d", "date", "wm_yr_wk", "month", "year", "event_name_1", "event_type_1",
-            "snap_CA", "snap_TX", "snap_WI"]
-KEEP = ["item_id", "dept_id", "cat_id", "store_id", "state_id"]
+from src import config
 
-
-def load_calendar():
-    cal = pd.read_csv(cfg.RAW_DIR / "calendar.csv", parse_dates=["date"])
-    cal["day_number"] = cal["d"].str[2:].astype("int16")
-    return cal
+ID_COLS = ["item_id", "dept_id", "cat_id", "store_id", "state_id"]
 
 
 def load_sales():
-    path = cfg.RAW_DIR / "sales_train_evaluation.csv"
-    header = pd.read_csv(path, nrows=1)
-    day_cols = [c for c in header.columns if c.startswith("d_")]
-    dtypes = {c: "category" for c in ID_COLS}
-    dtypes.update({c: "int16" for c in day_cols})
-    return pd.read_csv(path, dtype=dtypes)
+    day_cols = [f"d_{i}" for i in range(1, config.LAST_DAY + 1)]
+    dtypes = {col: "int16" for col in day_cols}
+    return pd.read_csv(config.SALES_FILE, usecols=ID_COLS + day_cols, dtype=dtypes)
 
 
-def load_prices():
-    return pd.read_csv(
-        cfg.RAW_DIR / "sell_prices.csv",
-        dtype={"store_id": "category", "item_id": "category",
-               "wm_yr_wk": "int16", "sell_price": "float32"},
-    )
+def select_items(sales):
+    # only training days, so validation data has no say in the selection
+    train_cols = [f"d_{i}" for i in range(1, config.TRAIN_END_DAY + 1)]
+    daily = sales.groupby("item_id")[train_cols].sum()
 
+    # zeros before the first sale mean "not launched yet", not "no demand"
+    launched = daily.cumsum(axis=1) > 0
+    total = daily.sum(axis=1)
+    selling_rate = daily.gt(0).sum(axis=1) / launched.sum(axis=1)
 
-def select_items(sales, n_per_group=cfg.ITEMS_PER_GROUP):
-    """Per category: top-N by volume + N most intermittent. Uses TRAINING days only."""
-    train_days = [f"d_{i}" for i in range(1, cfg.TRAIN_END_D + 1)]
-    daily = sales.groupby("item_id", observed=True)[train_days].sum()
-    stats = pd.DataFrame({
-        "total_sales": daily.sum(axis=1),
-        "positive_day_rate": daily.gt(0).mean(axis=1),
-    })
-    cats = sales[["item_id", "cat_id"]].drop_duplicates().set_index("item_id")
-    stats = stats.join(cats)
-    stats["cat_id"] = stats["cat_id"].astype(str)
+    category = sales.drop_duplicates("item_id").set_index("item_id")["cat_id"]
 
     selected = []
-    for _, grp in stats[stats["total_sales"] > 0].groupby("cat_id"):
-        high = grp.nlargest(n_per_group, "total_sales").index.tolist()
-        low = grp.drop(index=high).nsmallest(n_per_group, "positive_day_rate").index.tolist()
-        selected += high + low
+    for cat in sorted(category.unique()):
+        items = category[category == cat].index
+        cat_total = total[items]
+        cat_total = cat_total[cat_total > 0]
+
+        top = cat_total.nlargest(config.ITEMS_PER_GROUP).index
+        rest = cat_total.index.difference(top)
+        slow = selling_rate[rest].nsmallest(config.ITEMS_PER_GROUP).index
+
+        selected += list(top) + list(slow)
+
     return selected
 
 
-def build_long_frame(sales, calendar, prices, items):
-    day_cols = [f"d_{i}" for i in range(1, cfg.VAL_END_D + 1)]
-    subset = sales.loc[sales["item_id"].isin(items), KEEP + day_cols].copy()
-    for c in KEEP:
-        subset[c] = subset[c].astype(str)
+def to_long(sales, items):
+    subset = sales[sales["item_id"].isin(items)]
+    long_df = subset.melt(id_vars=ID_COLS, var_name="d", value_name="sales")
+    long_df["day_number"] = long_df["d"].str[2:].astype("int16")
+    return long_df
 
-    prices = prices[prices["item_id"].isin(items)].copy()
-    prices["item_id"] = prices["item_id"].astype(str)
-    prices["store_id"] = prices["store_id"].astype(str)
 
-    long = subset.melt(id_vars=KEEP, value_vars=day_cols, var_name="d", value_name="sales")
-    long = long.merge(calendar[CAL_COLS + ["day_number"]], on="d", how="left",
-                      validate="many_to_one")
-    long = long.merge(prices, on=["item_id", "store_id", "wm_yr_wk"], how="left",
-                      validate="many_to_one")
+def add_calendar(df):
+    calendar = pd.read_csv(config.CALENDAR_FILE, parse_dates=["date"])
+    return df.merge(calendar, on="d", how="left", validate="many_to_one")
 
-    for c in KEEP:
-        long[c] = long[c].astype("category")
-    return long.drop(columns="d")
+
+def add_prices(df):
+    prices = pd.read_csv(config.PRICES_FILE)
+    prices = prices[prices["item_id"].isin(df["item_id"].unique())]
+
+    keys = ["store_id", "item_id"]
+    df = df.merge(prices, on=keys + ["wm_yr_wk"], how="left", validate="many_to_one")
+
+    # remove the weeks before a product was first priced in that store
+    first_week = prices.groupby(keys)["wm_yr_wk"].min().rename("first_week")
+    df = df.join(first_week, on=keys)
+    df = df[df["wm_yr_wk"] >= df["first_week"]]
+
+    return df.drop(columns="first_week")
+
+
+def build_dataset():
+    sales = load_sales()
+    items = select_items(sales)
+
+    df = to_long(sales, items)
+    df = add_calendar(df)
+    df = add_prices(df)
+    df = df.sort_values(["item_id", "store_id", "date"]).reset_index(drop=True)
+
+    config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(config.DATASET_FILE, index=False)
+    return df
+
+
+if __name__ == "__main__":
+    data = build_dataset()
+    series = data[["item_id", "store_id"]].drop_duplicates()
+    print("Rows:", len(data))
+    print("Series:", len(series))
+    print("Dates:", data["date"].min().date(), "to", data["date"].max().date())
