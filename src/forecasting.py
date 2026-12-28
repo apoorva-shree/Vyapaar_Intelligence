@@ -56,9 +56,9 @@ def add_baselines(forecast, df):
 
     # seasonal naive: repeat the last known week
     last_week = train[train["day_number"] > config.TRAIN_END_DAY - 7]
-    week = last_week.assign(weekday=last_week["date"].dt.dayofweek)
+    week = last_week.assign(weekday=last_week["date"].dt.day_of_week)
     week = week[SERIES + ["weekday", "sales"]].rename(columns={"sales": "seasonal_naive"})
-    forecast["weekday"] = forecast["date"].dt.dayofweek
+    forecast["weekday"] = forecast["date"].dt.day_of_week
     forecast = forecast.merge(week, on=SERIES + ["weekday"], how="left")
 
     return forecast.drop(columns="weekday")

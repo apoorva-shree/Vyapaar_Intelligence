@@ -35,7 +35,7 @@ def add_sales_history(df):
 def add_calendar_features(df):
     df["day_of_month"] = df["date"].dt.day
     df["week_of_year"] = df["date"].dt.isocalendar().week.astype("int16")
-    df["is_weekend"] = (df["date"].dt.dayofweek >= 5).astype("int8")
+    df["is_weekend"] = (df["date"].dt.day_of_week >= 5).astype("int8")
 
     # keep only the SNAP flag of the store's own state
     df["snap"] = 0
