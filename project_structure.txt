@@ -1,0 +1,63 @@
+VYAPAAR INTELLIGENCE - PROJECT STRUCTURE
+Root: C:\Users\apoor\OneDrive\Documents\Vyapaar-Intelligence
+|-- api
+|   |-- __init__.py
+|   |-- assistant.py
+|   |-- main.py
+|-- app
+|   |-- pages
+|   |   |-- 1_demand_forecast.py
+|   |   |-- 2_inventory.py
+|   |   |-- 3_model_insights.py
+|   |   |-- 4_assistant.py
+|   |-- common.py
+|   |-- dashboard.py
+|-- data
+|   |-- processed
+|   |   |-- forecasts.parquet
+|   |   |-- reorder.csv
+|   |   |-- sales_subset.parquet
+|   |   |-- shap_values.parquet
+|   |-- raw
+|   |   |-- calendar.csv
+|   |   |-- sales_train_evaluation.csv
+|   |   |-- sales_train_validation.csv
+|   |   |-- sample_submission.csv
+|   |   |-- sell_prices.csv
+|-- models
+|   |-- lightgbm.joblib
+|-- notebooks
+|   |-- 01_data_understanding.ipynb
+|   |-- 02_preprocessing_features.ipynb
+|   |-- 03_model_training.ipynb
+|   |-- 04_evaluation_explainability.ipynb
+|-- reports
+|   |-- figures
+|   |   |-- category_store.png
+|   |   |-- intermittency.png
+|   |   |-- price_vs_sales.png
+|   |   |-- total_demand.png
+|   |   |-- weekday_pattern.png
+|   |-- metrics_by_category.csv
+|   |-- metrics_by_store.csv
+|   |-- metrics_overall.csv
+|   |-- shap_importance.csv
+|-- src
+|   |-- __init__.py
+|   |-- config.py
+|   |-- data_pipeline.py
+|   |-- evaluation.py
+|   |-- explainability.py
+|   |-- feature_engineering.py
+|   |-- forecasting.py
+|   |-- inventory.py
+|-- tests
+|   |-- test_api.py
+|   |-- test_leakage.py
+|-- .dockerignore
+|-- .env
+|-- .env.example
+|-- .gitignore
+|-- Dockerfile
+|-- README.md
+|-- requirements.txt
