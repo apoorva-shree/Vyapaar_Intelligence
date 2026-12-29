@@ -8,3 +8,8 @@ matplotlib
 streamlit
 joblib
 pytest
+fastapi
+uvicorn
+httpx
+google-genai
+python-dotenv
