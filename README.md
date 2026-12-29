@@ -1,155 +1,459 @@
 # Vyapaar Intelligence
 
-**Retail demand forecasting and inventory decision support.**
+### ML-Powered Retail Demand Forecasting & Inventory Decision Support
 
-It forecasts daily unit sales for the next 28 days for each product in each store, explains the predictions, suggests reorder quantities, and answers questions through a dashboard, a REST API and an LLM assistant.
+**Turning historical retail sales data into demand forecasts and actionable inventory decisions.**
 
-> Historical demo built on M5 Walmart data (2011 to 2016). It is not a live system.
+Vyapaar Intelligence is a machine learning-powered retail analytics platform that forecasts product-level demand, explains model predictions, identifies potential stockout risks, and generates inventory replenishment recommendations.
+
+Built using the **M5 Walmart Sales Dataset**, the platform combines time-series forecasting, model explainability, inventory optimization logic, and an LLM-powered assistant into a unified application.
+
+> **Project scope:** A historical forecasting and decision-support demonstration using Walmart sales data from 2011–2016. It is not a live retail forecasting system.
 
 ---
 
-## 1. Capabilities
+## 1. The Problem
 
-- **28-day forecasting** with one LightGBM model across 600 product-store series.
-- **Leakage-safe features:** lags, rolling means, calendar, events, SNAP and price.
-- **Honest benchmarking** against naive and seasonal-naive baselines.
-- **Explainability** with SHAP values, overall and per product.
-- **Inventory planning:** reorder quantity and stockout risk with adjustable lead time and safety stock.
-- **Streamlit dashboard** with a chat page.
-- **FastAPI service** with interactive documentation.
-- **Gemini assistant** that uses function calling to answer from the project's own results.
-- **Docker** support.
+Retail businesses must continuously answer two important questions:
 
-## 2. Screenshots
+- How much demand should we expect for each product?
+- How much inventory should we maintain to avoid stockouts and unnecessary overstocking?
+
+Poor demand estimates can result in lost sales, excess inventory, and inefficient replenishment decisions.
+
+Vyapaar Intelligence addresses this problem by combining historical sales patterns, machine learning predictions, and inventory planning logic to support better retail decisions.
+
+## 2. What Does Vyapaar Intelligence Do?
+
+The platform provides four interconnected capabilities:
+
+| Capability | What it does |
+|---|---|
+| Demand Forecasting | Predicts daily unit sales for the next 28 days across 600 product-store combinations. |
+| Model Explainability | Uses SHAP to identify the features influencing demand predictions. |
+| Inventory Intelligence | Calculates reorder quantities and highlights potential stockout risks. |
+| AI Assistant | Answers natural-language questions using the project's saved forecasting and inventory results. |
+
+### Key Features
+
+- **Global forecasting model:** One LightGBM model trained across multiple product-store combinations.
+- **Leakage-safe feature engineering:** Historical sales lags, rolling averages, calendar information, events, SNAP indicators, and prices.
+- **Baseline benchmarking:** Evaluates ML performance against naive and seasonal-naive forecasting approaches.
+- **Prediction explainability:** Provides global and product-level SHAP explanations.
+- **Inventory recommendations:** Supports configurable lead times, review periods, and safety stock.
+- **REST API:** Exposes forecasting, inventory, and evaluation results through FastAPI.
+- **LLM-powered assistant:** Uses Gemini function calling to retrieve and explain actual project results rather than generating unsupported numerical answers.
+- **Containerization:** Docker support for running the API and dashboard.
+
+---
+
+## 3. Application Preview
+
+The application consists of the following interfaces:
+
+| Interface | Purpose |
+|---|---|
+| Dashboard | Overview of demand, forecasting performance, and inventory indicators. |
+| Demand Forecast | Explore 28-day forecasts for individual products and stores. |
+| Inventory | View reorder quantities and stockout risk classifications. |
+| Model Insights | Examine model performance and SHAP-based feature importance. |
+| AI Assistant | Ask natural-language questions about forecasts and inventory. |
+| API Documentation | Explore and test REST endpoints through Swagger UI. |
+
+*Screenshots*
+
+<!-- Add your application screenshots here -->
 
 ### Dashboard
-![Dashboard](reports/figures/dashboard.png)
+<!-- ![Dashboard](screenshots/dashboard.png) -->
 
-### Demand forecast
-![Demand forecast](reports/figures/forecast.png)
+### Demand Forecast
+<!-- ![Demand Forecast](screenshots/forecast.png) -->
 
-### Inventory recommendations
-![Inventory](reports/figures/inventory.png)
+### Inventory Recommendations
+<!-- ![Inventory](screenshots/inventory.png) -->
 
-### Assistant
-![Assistant](reports/figures/assistant.png)
+### Model Insights
+<!-- ![Model Insights](screenshots/insights.png) -->
 
-### API documentation
-![API docs](reports/figures/api_docs.png)
+### AI Assistant
+<!-- ![Assistant](screenshots/assistant.png) -->
 
-## 3. Architecture
+### API Documentation
+<!-- ![API Documentation](screenshots/api.png) -->
 
-```mermaid
-flowchart LR
-    A[M5 CSV files] --> B[Data pipeline]
-    B --> C[Feature engineering]
-    C --> D[LightGBM<br>recursive forecast]
-    D --> E[Evaluation and SHAP]
-    D --> F[Inventory rules]
-    E --> G[Saved results]
-    F --> G
-    G --> H[Streamlit dashboard]
-    G --> I[FastAPI]
-    I --> J[Gemini assistant]
-    J --> H
+---
+
+## 4. System Architecture
+
+Vyapaar Intelligence follows a modular architecture that separates data processing, model training, prediction generation, business logic, and application interfaces.
+
+**Architecture overview:**
+
+```text
+             M5 Historical Sales Dataset
+                         |
+                         v
+                 Data Pipeline
+                         |
+                         v
+              Feature Engineering
+                         |
+                         v
+              Forecasting Engine
+                         |
+                 +-------+-------+
+                 |               |
+                 v               v
+          Model Evaluation   SHAP Analysis
+                 |               |
+                 +-------+-------+
+                         |
+                         v
+                Saved Model Results
+                         |
+              +----------+----------+
+              |                     |
+              v                     v
+        Streamlit Dashboard     FastAPI Backend
+              |                     |
+              |                Gemini Assistant
+              |                     |
+              +----------+----------+
+                         |
+                         v
+                Inventory Insights
 ```
 
-The dashboard and API read saved results, so they never retrain the model on a request.
+### Architectural Design Decisions
 
-## 4. Data
+- Model training and evaluation are separated from application requests.
+- Forecasts, metrics, and explainability results are generated and saved before the application is served.
+- The dashboard and API consume saved results instead of retraining models on every request.
+- Forecasting, evaluation, explainability, and inventory logic are maintained as separate modules.
+- The assistant retrieves project data through defined functions rather than independently calculating or inventing business metrics.
 
-Source: [Kaggle M5 Forecasting – Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy).
+This design keeps the application modular, easier to test, and more efficient to operate.
 
-| Item | Value |
+---
+
+## 5. Dataset & Data Processing
+
+**Dataset:** [M5 Forecasting – Accuracy (Kaggle)](https://www.kaggle.com/competitions/m5-forecasting-accuracy)
+
+The M5 dataset contains Walmart historical unit sales, product information, store information, calendar events, and selling prices.
+
+### Dataset Overview
+
+| Metric | Value |
+|---|---:|
+| Original dataset | M5 Walmart Sales |
+| Selected products | 60 |
+| Stores | 10 |
+| Product-store series | 600 |
+| Daily observations | 1,001,129 |
+| Historical period | Jan 29, 2011 – May 22, 2016 |
+| Training end date | Apr 24, 2016 |
+| Validation period | Apr 25 – May 22, 2016 |
+| Forecast horizon | 28 days |
+
+### Product Selection
+
+To include different demand behaviours, the dataset was reduced to 60 products across three categories:
+
+- Foods
+- Hobbies
+- Household
+
+Within each category, 10 top-selling and 10 slow-moving products were selected using training-period sales data only.
+
+Rows preceding the first recorded selling price for a product-store combination were excluded.
+
+**Why this matters:** The selection process uses training-period information rather than validation outcomes, avoiding information leakage during product selection.
+
+---
+
+## 6. Machine Learning Methodology
+
+### Forecasting Approach
+
+Vyapaar Intelligence uses a **global LightGBM regression model** to forecast daily product demand across multiple stores.
+
+Instead of training an independent model for every product-store combination, a single model learns shared demand patterns across all 600 series.
+
+### Feature Engineering
+
+The model uses several categories of predictive features:
+
+| Feature Group | Features |
 |---|---|
-| Series | 600 (60 products × 10 stores) |
-| Daily rows | 1,001,129 |
-| Date range | 2011-01-29 to 2016-05-22 |
-| Training ends | 2016-04-24 |
-| Validation | 2016-04-25 to 2016-05-22 (28 days) |
+| Historical Demand | Sales lags: 1, 7, 14, 28 days |
+| Rolling Statistics | 7-day and 28-day rolling averages |
+| Calendar | Day, date, weekday, month-related information |
+| Events | Special events and holidays |
+| Promotions | SNAP indicators |
+| Pricing | Product selling prices |
+| Product Context | Product, department, category, and store identifiers |
 
-In each of the three categories, 10 top sellers and 10 slow movers were selected using training data only. Rows before a product was first priced in a store are removed.
+### Model Configuration
 
-## 5. Modelling approach
+- Algorithm: LightGBM
+- Objective: Tweedie
+- Forecast horizon: 28 days
+- Forecasting strategy: Recursive multi-step forecasting
 
-- **Global model:** one model learns from all series.
-- **Objective:** Tweedie, which suits sales with many zeros.
-- **Recursive forecasting:** each day is predicted in turn, and the prediction becomes input for the following day. Actual validation sales are hidden.
-- **Known in advance:** calendar, events and prices for the forecast period.
+**Why Tweedie?**
 
-## 6. Results
+Retail sales data is often sparse, with many zero-sales observations and a positively skewed distribution. The Tweedie objective is suitable for modelling this type of non-negative demand data.
+
+### Recursive Forecasting
+
+The model predicts one day at a time.
+
+For each subsequent day:
+
+1. The model generates a demand prediction.
+2. That prediction becomes part of the historical input for the next day.
+3. The process continues until all 28 forecast days are generated.
+
+Actual sales from the validation period are never used as inputs during forecasting.
+
+Calendar information, known events, SNAP indicators, and available future prices are used as known-ahead features.
+
+### Benchmarking
+
+The LightGBM model is compared against two forecasting baselines:
+
+- **Naive:** Uses the most recent available sales observation.
+- **Seasonal Naive:** Uses sales from the corresponding weekday in the previous week.
+
+This comparison helps establish whether machine learning provides meaningful improvements over simpler forecasting methods.
+
+---
+
+## 7. Model Performance & Results
+
+The model was evaluated on a held-out 28-day validation period.
+
+### Overall Performance
 
 | Model | MAE | RMSE | RMSSE |
-|---|---|---|---|
+|---|---:|---:|---:|
 | Naive | 3.60 | 7.17 | 1.11 |
-| Seasonal naive | 3.21 | 6.25 | 1.10 |
+| Seasonal Naive | 3.21 | 6.25 | 1.10 |
 | **LightGBM** | **2.60** | **4.92** | **0.86** |
 
-LightGBM lowers MAE by about 19% and RMSE by about 21% compared with seasonal naive.
+<details>
+<summary>Understanding the evaluation metrics</summary>
 
-| Category (LightGBM) | MAE | RMSE | RMSSE |
-|---|---|---|---|
+- **MAE:** Average absolute difference between actual and predicted sales.
+- **RMSE:** Penalizes larger prediction errors more heavily.
+- **RMSSE:** Scales forecasting errors relative to historical changes in demand.
+
+Lower values indicate better forecasting performance.
+
+</details>
+
+### Improvement Over Seasonal Naive
+
+| Metric | Improvement |
+|---|---:|
+| MAE | ~19% |
+| RMSE | ~21% |
+
+The LightGBM model reduces MAE by approximately 19% and RMSE by approximately 21% compared with the seasonal-naive baseline.
+
+### Category-Level Performance
+
+| Category | MAE | RMSE | RMSSE |
+|---|---:|---:|---:|
 | Foods | 3.70 | 6.61 | 0.97 |
 | Hobbies | 2.04 | 3.88 | 0.74 |
 | Household | 2.05 | 3.72 | 0.87 |
 
-**Most influential features (SHAP):** 28-day average sales, 7-day average sales, and the product itself.
+### Model Explainability
 
-## 7. Inventory logic
+SHAP (SHapley Additive exPlanations) is used to understand how different features contribute to the model's predictions.
 
-```
-reorder = max(0, demand over lead time and review period + safety stock − on hand − incoming)
-```
+The most influential features include:
 
-| Risk | Meaning |
+1. 28-day average sales
+2. 7-day average sales
+3. Product identity
+
+Both global feature importance and product-level explanations are available.
+
+*SHAP explanations describe model behaviour and feature contributions; they do not establish causal relationships.*
+
+---
+
+## 8. Inventory Decision Support
+
+Demand forecasts become more useful when translated into inventory decisions.
+
+Vyapaar Intelligence uses predicted demand to calculate recommended replenishment quantities and classify stockout risk.
+
+### Reorder Quantity
+
+The inventory engine uses the following logic:
+
+\[
+Q = \max(0, D + SS - H - I)
+\]
+
+Where:
+
+- \(Q\) = Recommended reorder quantity
+- \(D\) = Forecast demand over the lead time and review period
+- \(SS\) = Safety stock
+- \(H\) = Current on-hand inventory
+- \(I\) = Incoming inventory
+
+### Stockout Risk Classification
+
+| Risk Level | Interpretation |
 |---|---|
-| High | Available stock is below demand during the lead time |
-| Medium | A reorder is needed |
-| Low | No reorder needed |
+| High | Available stock is insufficient to cover forecast demand during lead time. |
+| Medium | Replenishment is required, but immediate lead-time coverage is not breached. |
+| Low | Current and incoming inventory are sufficient under the configured planning assumptions. |
 
-M5 has no stock data. Upload a CSV with `item_id, store_id, on_hand, incoming` in the dashboard. Without it, stock is **assumed** for demonstration.
+### Inventory Data
 
-## 8. Repository structure
+The M5 dataset does not contain actual inventory or warehouse stock levels.
 
+To support realistic inventory calculations, users can upload a CSV containing:
+
+```csv
+item_id,store_id,on_hand,incoming
+FOODS_3_090,CA_1,120,30
+HOUSEHOLD_1_001,CA_2,80,10
 ```
+
+When actual stock information is unavailable, demonstration assumptions are used.
+
+**Important:** Inventory recommendations are decision-support estimates, not verified purchase orders or real-world stock commitments.
+
+---
+
+## 9. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Data Processing | Pandas, NumPy |
+| Machine Learning | LightGBM, Scikit-learn |
+| Explainable AI | SHAP |
+| Visualization | Plotly |
+| Frontend | Streamlit |
+| Backend | FastAPI |
+| API Documentation | Swagger / OpenAPI |
+| LLM Integration | Google Gemini API |
+| LLM Interaction | Function Calling |
+| Testing | Pytest |
+| Containerization | Docker |
+| Version Control | Git, GitHub |
+
+---
+
+## 10. Repository Structure
+
+```text
 Vyapaar-Intelligence/
+│
 ├── api/
-│   ├── main.py               # FastAPI endpoints
-│   └── assistant.py          # Gemini function calling
+│   ├── main.py
+│   └── assistant.py
+│
 ├── app/
-│   ├── dashboard.py          # Overview page
-│   ├── common.py             # Shared loading and filters
-│   └── pages/                # Forecast, inventory, insights, assistant
+│   ├── dashboard.py
+│   ├── common.py
+│   └── pages/
+│       ├── 1_demand_forecast.py
+│       ├── 2_inventory.py
+│       ├── 3_model_insights.py
+│       └── 4_assistant.py
+│
 ├── src/
-│   ├── config.py             # Paths, dates, settings
-│   ├── data_pipeline.py      # Load, select, reshape, merge
+│   ├── config.py
+│   ├── data_pipeline.py
 │   ├── feature_engineering.py
-│   ├── forecasting.py        # Baselines, training, recursive forecast
-│   ├── evaluation.py         # MAE, RMSE, RMSSE
-│   ├── explainability.py     # SHAP values
-│   └── inventory.py          # Reorder and risk
-├── notebooks/                # Exploration and results
-├── tests/                    # Leakage and API tests
-├── reports/                  # Metrics and figures
+│   ├── forecasting.py
+│   ├── evaluation.py
+│   ├── explainability.py
+│   └── inventory.py
+│
+├── notebooks/
+├── tests/
+├── reports/
+├── data/
+│   ├── raw/
+│   └── processed/
+│
+├── models/
 ├── Dockerfile
 └── requirements.txt
 ```
 
-## 9. Getting started
+Raw dataset files and generated artifacts are kept separate from the application source code.
 
-**Prerequisites:** Python 3.12 or newer, Git, the M5 dataset, and Docker Desktop (optional).
+---
 
-```
+## 11. Getting Started
+
+### Prerequisites
+
+- Python 3.12+
+- Git
+- M5 Forecasting dataset
+- Docker Desktop (optional)
+
+### Clone the Repository
+
+```bash
 git clone https://github.com/apoorva-shree/Vyapaar_Intelligence.git
+
 cd Vyapaar_Intelligence
+```
+
+### Create a Virtual Environment
+
+```bash
 python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+```
+
+Activate it:
+
+**Windows**
+
+```bash
+.venv\Scripts\activate
+```
+
+**macOS / Linux**
+
+```bash
+source .venv/bin/activate
+```
+
+### Install Dependencies
+
+```bash
 pip install -r requirements.txt
 ```
 
-Put `sales_train_evaluation.csv`, `calendar.csv` and `sell_prices.csv` in `data/raw/`, then build the results:
+### Prepare the Dataset
 
-```
+Download the M5 dataset from Kaggle and place the following files inside `data/raw/`:
+
+- `sales_train_evaluation.csv`
+- `calendar.csv`
+- `sell_prices.csv`
+
+### Generate Project Results
+
+Execute the modules in the following order:
+
+```bash
 python -m src.data_pipeline
 python -m src.forecasting
 python -m src.evaluation
@@ -157,86 +461,155 @@ python -m src.explainability
 python -m src.inventory
 ```
 
-## 10. Running the services
-
-| Service | Command | URL |
-|---|---|---|
-| Dashboard | `streamlit run app/dashboard.py` | http://localhost:8501 |
-| API | `uvicorn api.main:app --reload` | http://localhost:8000/docs |
-| Assistant (terminal) | `python -m api.assistant` | |
-
-For the assistant, copy `.env.example` to `.env` and add your key:
-
-```
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-3.5-flash-lite
-```
-
-Example questions:
-- Which products in CA_1 are high risk?
-- What is the 28-day demand for FOODS_3_090 in CA_1?
-
-## 11. API reference
-
-| Method | Endpoint | Returns |
-|---|---|---|
-| GET | `/health` | Service status |
-| GET | `/forecast/{store_id}/{item_id}` | 28 daily forecasts |
-| GET | `/reorder?store_id=&risk=&limit=` | Reorder suggestions |
-| GET | `/metrics` | Model and baseline scores |
-
-```
-curl http://localhost:8000/forecast/CA_1/FOODS_3_090
-```
-
-## 12. Docker
-
-Build the results (section 9) first, because they are copied into the image.
-
-```
-docker build -t vyapaar .
-docker run -p 8000:8000 vyapaar
-```
-
-Dashboard from the same image:
-
-```
-docker run -p 8501:8501 --env-file .env vyapaar streamlit run app/dashboard.py --server.address 0.0.0.0
-```
-
-## 13. Testing
-
-```
-python -m pytest
-```
-
-Four tests check that features do not use current or future sales, and that the API handles health checks, unknown products and result limits.
-
-## 14. Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `docker` is not recognized | Restart the terminal or IDE after installing Docker Desktop |
-| Browser cannot open `0.0.0.0:8000` | Use `http://localhost:8000/docs` |
-| `FileNotFoundError` for a data file | Run the steps in section 9 |
-| Assistant is not available | Check the key in `.env` and your API limits |
-
-## 15. Limitations and roadmap
-
-**Limitations**
-- Results come from a single 28-day window on a subset of M5.
-- RMSSE is a simple average across series, not the competition's weighted score.
-- No prediction intervals.
-- Stock values are assumed unless uploaded.
-- The assistant does not remember earlier questions.
-- SHAP explains model behaviour, not causes.
-
-**Roadmap**
-- [ ] Upload recent sales data and forecast from it
-- [ ] Backtesting over several windows and tuning
-- [ ] Improved UI
-- [ ] Public deployment
+These steps generate the processed data, forecasts, evaluation metrics, SHAP explanations, and inventory recommendations consumed by the application.
 
 ---
 
-**Author:** [Apoorva Shree](https://github.com/apoorva-shree)
+## 12. Running the Application
+
+### Streamlit Dashboard
+
+```bash
+streamlit run app/dashboard.py
+```
+
+Open: http://localhost:8501
+
+### FastAPI Backend
+
+```bash
+uvicorn api.main:app --reload
+```
+
+Open API documentation: http://localhost:8000/docs
+
+### Gemini Assistant
+
+Create a `.env` file using `.env.example` as a reference:
+
+```env
+GEMINI_API_KEY=your_api_key
+GEMINI_MODEL=your_model_name
+```
+
+Run:
+
+```bash
+python -m api.assistant
+```
+
+Example questions:
+
+- Which products in CA_1 are classified as high risk?
+- What is the 28-day predicted demand for FOODS_3_090 in CA_1?
+- Which products require replenishment?
+- What are the most influential features in the forecasting model?
+
+---
+
+## 13. REST API Reference
+
+The FastAPI backend exposes the project's saved results through the following endpoints.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Checks service availability. |
+| GET | `/forecast/{store_id}/{item_id}` | Retrieves 28-day demand forecasts. |
+| GET | `/reorder?store_id=&risk=&limit=` | Retrieves filtered inventory recommendations. |
+| GET | `/metrics` | Returns model and baseline evaluation metrics. |
+
+### Example Request
+
+```bash
+curl http://localhost:8000/forecast/CA_1/FOODS_3_090
+```
+
+Interactive API documentation is available through FastAPI's Swagger UI at `/docs`.
+
+---
+
+## 14. Docker
+
+The project supports containerized execution through Docker.
+
+First, generate the required model results and artifacts.
+
+### Build the Docker Image
+
+```bash
+docker build -t vyapaar .
+```
+
+### Run the API
+
+```bash
+docker run -p 8000:8000 vyapaar
+```
+
+### Run the Dashboard
+
+```bash
+docker run -p 8501:8501 --env-file .env vyapaar streamlit run app/dashboard.py --server.address 0.0.0.0
+```
+
+---
+
+## 15. Testing
+
+The project uses Pytest to validate important application behaviours.
+
+Run:
+
+```bash
+python -m pytest
+```
+
+The current test suite covers:
+
+- Prevention of current-day and future-sales leakage in feature engineering.
+- API health-check functionality.
+- Handling of unknown product-store combinations.
+- Reorder endpoint result limits.
+
+---
+
+## 16. Limitations & Future Scope
+
+### Current Limitations
+
+| Limitation | Impact |
+|---|---|
+| Single validation window | Results may not generalize across different seasonal periods. |
+| Subset of 600 series | Does not represent the complete M5 dataset. |
+| No prediction intervals | Forecast uncertainty is not explicitly quantified. |
+| No native inventory data | Inventory recommendations require uploaded stock data or demonstration assumptions. |
+| Historical dataset | The system does not ingest live retail transactions. |
+| Stateless assistant | Previous conversations are not retained. |
+| SHAP explainability | Feature contributions should not be interpreted as causal effects. |
+
+### Future Scope
+
+- Implement rolling-window backtesting across multiple forecasting periods.
+- Introduce prediction intervals and demand uncertainty estimation.
+- Support automated ingestion of recent sales and inventory data.
+- Experiment with hierarchical forecasting across products, categories, and stores.
+- Improve inventory optimization using service-level constraints and holding/stockout costs.
+- Introduce persistent storage for forecasts, inventory records, and user activity.
+- Add authentication and role-based access.
+- Deploy the complete application to a public cloud environment.
+
+---
+
+## 17. Author
+
+**Apoorva Shree**
+
+B.Tech — Artificial Intelligence & Data Engineering
+
+IIIT Kota
+
+[GitHub](https://github.com/apoorva-shree)
+
+---
+
+*Vyapaar Intelligence — From demand prediction to inventory decisions.*
