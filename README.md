@@ -12,6 +12,28 @@ Built using the **M5 Walmart Sales Dataset**, the platform combines time-series 
 
 ---
 
+## Table of Contents
+
+1. [The Problem](#1-the-problem)
+2. [What Does Vyapaar Intelligence Do?](#2-what-does-vyapaar-intelligence-do)
+3. [Application Preview](#3-application-preview)
+4. [System Architecture](#4-system-architecture)
+5. [Dataset & Data Processing](#5-dataset--data-processing)
+6. [Machine Learning Methodology](#6-machine-learning-methodology)
+7. [Model Performance & Results](#7-model-performance--results)
+8. [Inventory Decision Support](#8-inventory-decision-support)
+9. [Technology Stack](#9-technology-stack)
+10. [Repository Structure](#10-repository-structure)
+11. [Getting Started](#11-getting-started)
+12. [Running the Application](#12-running-the-application)
+13. [REST API Reference](#13-rest-api-reference)
+14. [Docker](#14-docker)
+15. [Testing](#15-testing)
+16. [Limitations & Future Scope](#16-limitations--future-scope)
+17. [Author](#17-author)
+
+---
+
 ## 1. The Problem
 
 Retail businesses must continuously answer two important questions:
