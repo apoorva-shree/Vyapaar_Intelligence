@@ -4,6 +4,16 @@
 
 **Turning historical retail sales data into demand forecasts and actionable inventory decisions.**
 
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![LightGBM](https://img.shields.io/badge/LightGBM-Tweedie-2E7D32)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-Pytest-0A9EDC?logo=pytest&logoColor=white)
+
+| 600 series | 28-day horizon | MAE 2.60 | ~19% lower MAE than seasonal naive |
+|:---:|:---:|:---:|:---:|
+
 Vyapaar Intelligence is a machine learning-powered retail analytics platform that forecasts product-level demand, explains model predictions, identifies potential stockout risks, and generates inventory replenishment recommendations.
 
 Built using the **M5 Walmart Sales Dataset**, the platform combines time-series forecasting, model explainability, inventory optimization logic, and an LLM-powered assistant into a unified application.
@@ -71,38 +81,31 @@ The platform provides four interconnected capabilities:
 
 ## 3. Application Preview
 
-The application consists of the following interfaces:
-
-| Interface | Purpose |
-|---|---|
-| Dashboard | Overview of demand, forecasting performance, and inventory indicators. |
-| Demand Forecast | Explore 28-day forecasts for individual products and stores. |
-| Inventory | View reorder quantities and stockout risk classifications. |
-| Model Insights | Examine model performance and SHAP-based feature importance. |
-| AI Assistant | Ask natural-language questions about forecasts and inventory. |
-| API Documentation | Explore and test REST endpoints through Swagger UI. |
-
-*Screenshots*
-
-<!-- Add your application screenshots here -->
-
 ### Dashboard
-<!-- ![Dashboard](screenshots/dashboard.png) -->
+
+Actual vs predicted total demand across the validation window, with model and baseline scores.
+
+![Dashboard](screenshots/dashboard.png)
 
 ### Demand Forecast
-<!-- ![Demand Forecast](screenshots/forecast.png) -->
+
+Last 90 days of sales and the 28-day forecast for any product and store.
+
+![Demand Forecast](screenshots/forecast.png)
 
 ### Inventory Recommendations
-<!-- ![Inventory](screenshots/inventory.png) -->
+
+Adjustable lead time, review period and safety stock, with CSV upload and download.
+
+![Inventory Recommendations](screenshots/inventory.png)
 
 ### Model Insights
-<!-- ![Model Insights](screenshots/insights.png) -->
 
-### AI Assistant
-<!-- ![Assistant](screenshots/assistant.png) -->
+Category-level scores and SHAP feature contributions.
 
-### API Documentation
-<!-- ![API Documentation](screenshots/api.png) -->
+![Model Insights](screenshots/insights.png)
+
+The **AI Assistant** page answers natural-language questions, and the API is documented at `/docs`.
 
 ---
 
@@ -110,41 +113,25 @@ The application consists of the following interfaces:
 
 Vyapaar Intelligence follows a modular architecture that separates data processing, model training, prediction generation, business logic, and application interfaces.
 
-**Architecture overview:**
-
-```text
-             M5 Historical Sales Dataset
-                         |
-                         v
-                 Data Pipeline
-                         |
-                         v
-              Feature Engineering
-                         |
-                         v
-              Forecasting Engine
-                         |
-                 +-------+-------+
-                 |               |
-                 v               v
-          Model Evaluation   SHAP Analysis
-                 |               |
-                 +-------+-------+
-                         |
-                         v
-                Saved Model Results
-                         |
-              +----------+----------+
-              |                     |
-              v                     v
-        Streamlit Dashboard     FastAPI Backend
-              |                     |
-              |                Gemini Assistant
-              |                     |
-              +----------+----------+
-                         |
-                         v
-                Inventory Insights
+```mermaid
+flowchart TD
+    A[M5 sales, calendar, prices] --> B[Data pipeline]
+    B --> C[Feature engineering]
+    C --> D[LightGBM forecasting]
+    D --> E[Evaluation]
+    D --> F[SHAP explanations]
+    D --> G[(Saved forecasts)]
+    E --> H[(Saved reports)]
+    F --> H
+    G --> I[Inventory engine]
+    I --> J[Streamlit dashboard]
+    I --> K[FastAPI]
+    G --> J
+    G --> K
+    H --> J
+    H --> K
+    K -. functions reused by .-> L[Gemini assistant]
+    L --> J
 ```
 
 ### Architectural Design Decisions
@@ -193,6 +180,15 @@ Rows preceding the first recorded selling price for a product-store combination 
 
 **Why this matters:** The selection process uses training-period information rather than validation outcomes, avoiding information leakage during product selection.
 
+### Exploratory Analysis
+
+About **50% of daily observations have zero sales**, which shaped the choice of objective and baselines.
+
+| Total demand over time | Weekday pattern |
+|---|---|
+| ![Total demand](reports/figures/total_demand.png) | ![Weekday pattern](reports/figures/weekday_pattern.png) |
+| ![Intermittency](reports/figures/intermittency.png) | ![Price vs sales](reports/figures/price_vs_sales.png) |
+
 ---
 
 ## 6. Machine Learning Methodology
@@ -223,6 +219,7 @@ The model uses several categories of predictive features:
 - Objective: Tweedie
 - Forecast horizon: 28 days
 - Forecasting strategy: Recursive multi-step forecasting
+- 600 trees, learning rate 0.05, 63 leaves, seed 42
 
 **Why Tweedie?**
 
@@ -293,6 +290,27 @@ The LightGBM model reduces MAE by approximately 19% and RMSE by approximately 21
 | Hobbies | 2.04 | 3.88 | 0.74 |
 | Household | 2.05 | 3.72 | 0.87 |
 
+### Store-Level Performance
+
+LightGBM has a lower MAE than both baselines in all 10 stores.
+
+| Store | Seasonal Naive MAE | LightGBM MAE |
+|---|---:|---:|
+| CA_1 | 3.30 | 2.77 |
+| CA_2 | 2.95 | 2.27 |
+| CA_3 | 4.20 | 3.58 |
+| CA_4 | 2.45 | 1.79 |
+| TX_1 | 3.14 | 2.53 |
+| TX_2 | 3.49 | 2.81 |
+| TX_3 | 3.68 | 2.90 |
+| WI_1 | 2.46 | 2.04 |
+| WI_2 | 3.29 | 2.67 |
+| WI_3 | 3.14 | 2.59 |
+
+Across all series, total forecast demand was 114,134 units against 111,575 actual (about 2.3% higher).
+
+> RMSSE here is the unweighted mean across series on this subset. It is not the official M5 WRMSSE, so it should not be compared with Kaggle leaderboard scores.
+
 ### Model Explainability
 
 SHAP (SHapley Additive exPlanations) is used to understand how different features contribute to the model's predictions.
@@ -319,17 +337,15 @@ Vyapaar Intelligence uses predicted demand to calculate recommended replenishmen
 
 The inventory engine uses the following logic:
 
-\[
-Q = \max(0, D + SS - H - I)
-\]
+$$Q = \left\lceil \max(0,\; D + SS - H - I) \right\rceil$$
 
-Where:
-
-- \(Q\) = Recommended reorder quantity
-- \(D\) = Forecast demand over the lead time and review period
-- \(SS\) = Safety stock
-- \(H\) = Current on-hand inventory
-- \(I\) = Incoming inventory
+| Symbol | Meaning |
+|---|---|
+| $Q$ | Recommended reorder quantity |
+| $D$ | Forecast demand over lead time + review period (default 7 + 7 days) |
+| $SS$ | Safety stock (default 3 days of average forecast demand) |
+| $H$ | Current on-hand inventory |
+| $I$ | Incoming inventory |
 
 ### Stockout Risk Classification
 
@@ -351,7 +367,7 @@ FOODS_3_090,CA_1,120,30
 HOUSEHOLD_1_001,CA_2,80,10
 ```
 
-When actual stock information is unavailable, demonstration assumptions are used.
+When no file is uploaded, on-hand stock is assumed to be 7 days of average forecast demand (rounded down) with nothing incoming. Under the default settings this yields 348 high-risk and 252 medium-risk series and 41,045 units to reorder. No series is low risk, because the assumed stock is smaller than the 17 days being covered. The API and assistant always use these assumed values.
 
 **Important:** Inventory recommendations are decision-support estimates, not verified purchase orders or real-world stock commitments.
 
@@ -601,6 +617,8 @@ The current test suite covers:
 
 | Limitation | Impact |
 |---|---|
+| No separate test window | Only one 28-day holdout is used. |
+| Unpinned dependencies | A newer library version may not load the saved model or may change results. |
 | Single validation window | Results may not generalize across different seasonal periods. |
 | Subset of 600 series | Does not represent the complete M5 dataset. |
 | No prediction intervals | Forecast uncertainty is not explicitly quantified. |
@@ -630,7 +648,7 @@ B.Tech — Artificial Intelligence & Data Engineering
 
 IIIT Kota
 
-[GitHub](https://github.com/apoorva-shree)
+[GitHub](https://github.com/apoorva-shree) · [LinkedIn](https://www.linkedin.com/in/apoorvashree)
 
 ---
 
