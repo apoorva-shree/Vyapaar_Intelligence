@@ -1,18 +1,27 @@
-# Vyapaar Intelligence
+<div align="center">
+
+# 🛒 Vyapaar Intelligence
 
 ### ML-Powered Retail Demand Forecasting & Inventory Decision Support
 
-**Turning historical retail sales data into demand forecasts and actionable inventory decisions.**
+*Turning historical retail sales data into demand forecasts and actionable inventory decisions.*
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![LightGBM](https://img.shields.io/badge/LightGBM-Tweedie-2E7D32)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-Pytest-0A9EDC?logo=pytest&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![LightGBM](https://img.shields.io/badge/LightGBM-Tweedie-2E7D32?style=for-the-badge)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
 
-| 600 series | 28-day horizon | MAE 2.60 | ~19% lower MAE than seasonal naive |
+| 📦 Series | 📅 Horizon | 🎯 MAE | 📈 vs Seasonal Naive |
 |:---:|:---:|:---:|:---:|
+| **600** | **28 days** | **2.60** | **~19% lower MAE** |
+
+[📸 Preview](#3-application-preview) • [🏗️ Architecture](#4-system-architecture) • [📊 Results](#7-model-performance--results) • [🚀 Get Started](#11-getting-started)
+
+</div>
+
+---
 
 Vyapaar Intelligence is a machine learning-powered retail analytics platform that forecasts product-level demand, explains model predictions, identifies potential stockout risks, and generates inventory replenishment recommendations.
 
